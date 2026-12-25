@@ -1,0 +1,123 @@
+apiVersion: catalog.otilm.com/v1
+kind: Connector
+metadata:
+  id: webhook-notification-provider
+  name: Webhook Notification Provider
+  description: Delivers the notifications of the platform to HTTP endpoints, as raw JSON or as JSON or XML rendered from a template.
+  vendor: OmniTrust
+  license: Apache-2.0
+  owner: { team: OmniTrustILM/connectors }
+  support: official
+  keywords: [notification, webhook, http, event, template, freemarker]
+  lifecycle: active
+  repository: https://github.com/OmniTrustILM/webhook-notification-provider
+spec:
+  capabilities:
+    v1:
+      functionGroups:
+        - code: notificationProvider
+          kinds:
+            - WEBHOOK
+  compatibility:
+    platform: "^2.20.0"
+    operator: "^1.1.0"
+    architectures: [amd64, arm64]
+  registration:
+    defaultName: Webhook-Notification-Provider
+    authTypes: [none]
+  requirements:
+    database: true
+  operations:
+    multipleReplicas: true
+    rollout: rolling
+    upgrade: unattended
+  sizing:
+    basis: estimated
+    replicas: { minimum: 1, highAvailability: 2 }
+    containers:
+      - name: connector
+        requests: { cpu: 100m, memory: 450M }
+    database: { initial: 16Mi }
+    scalesWith: Number of notifications sent at the same time
+    notes: "Estimated, not measured under load. The database holds only the configuration of the notification instances; notifications are not stored."
+  docs: { path: docs/site }
+  deployment:
+    kubernetes:
+      image: hub.omnitrustregistry.com/ilm/webhook-notification-provider
+      chart:
+        name: webhook-notification-provider
+        path: deploy/charts/webhook-notification-provider
+      operator:
+        manifest: deploy/operator/webhook-notification-provider.connector.yaml
+      port: 8080
+      parameters:
+        - name: JDBC_URL
+          title: Database JDBC URL
+          description: JDBC URL of the PostgreSQL database, for example jdbc:postgresql://postgres:5432/webhooknp?characterEncoding=UTF-8. The chart builds it from its database values.
+          type: string
+          required: true
+          secret: false
+          advanced: false
+          bind: { env: JDBC_URL }
+        - name: JDBC_USERNAME
+          title: Database user
+          description: Database user. The chart reads it from the Secret named by existingSecret, or from the Secret it creates from its database values.
+          type: string
+          required: true
+          secret: true
+          advanced: false
+          bind: { secretRef: { name: webhook-notification-provider-credentials, key: dbUsername } }
+        - name: JDBC_PASSWORD
+          title: Database password
+          description: Database password. The chart reads it from the Secret named by existingSecret, or from the Secret it creates from its database values.
+          type: string
+          required: true
+          secret: true
+          advanced: false
+          bind: { secretRef: { name: webhook-notification-provider-credentials, key: dbPassword } }
+        - name: LOGGING_LEVEL_COM_OTILM
+          title: Log level
+          description: Verbosity of the connector's own log lines.
+          type: enum
+          default: INFO
+          allowedValues: [TRACE, DEBUG, INFO, WARN, ERROR]
+          required: false
+          secret: false
+          advanced: false
+          bind: { env: LOGGING_LEVEL_COM_OTILM }
+        - name: NOTIFICATION_LOG_REQUEST_PAYLOAD
+          title: Log notification requests
+          description: Whether DEBUG log lines contain the complete notification requests, which can hold sensitive data such as one-time credentials. Turn it on only for troubleshooting.
+          type: boolean
+          default: false
+          required: false
+          secret: false
+          advanced: true
+          bind: { env: NOTIFICATION_LOG_REQUEST_PAYLOAD }
+        - name: DB_SCHEMA
+          title: Database schema
+          description: Database schema the connector creates, migrates and uses.
+          type: string
+          default: webhooknp
+          required: false
+          secret: false
+          advanced: true
+          bind: { env: DB_SCHEMA }
+        - name: PORT
+          title: Listen port
+          description: Port the connector listens on. Keep it equal to the Service port.
+          type: integer
+          default: 8080
+          required: false
+          secret: false
+          advanced: true
+          bind: { env: PORT }
+        - name: JAVA_OPTS
+          title: Java options
+          description: Options passed to the Java virtual machine, for example -Xmx512m.
+          type: string
+          default: ""
+          required: false
+          secret: false
+          advanced: true
+          bind: { env: JAVA_OPTS }
