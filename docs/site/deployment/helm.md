@@ -47,11 +47,14 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: platform-core
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: test-connection
       ports:
         - port: 8080
 ```
 
-Check the labels of your Core pods:
+The second entry admits the pod that `helm test` starts. Check the labels of your Core pods:
 
 ```bash
 kubectl -n ilm get pods --show-labels
