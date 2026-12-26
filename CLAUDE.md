@@ -57,6 +57,10 @@ mvn -B verify sonar:sonar -Dsonar.token=$SONAR_TOKEN
 | `service/` | `AttributeService` and `NotificationInstanceService` with implementations |
 | `dao/` | JPA entity and repository |
 | `util/TemplateUtils` | FreeMarker rendering and payload-free failure reporting |
+| `connector.yaml` | The connector descriptor. A new or changed environment variable is declared here and in `docs/site/deployment/configuration.md` |
+| `docs/site/` | Pages of the documentation site, written for the people who deploy and use the connector |
+| `docs/postman/` | Manual test collection, with a local environment |
+| `deploy/charts/`, `deploy/operator/` | The Helm chart and the operator manifest, with the same defaults |
 
 ## Things worth knowing
 

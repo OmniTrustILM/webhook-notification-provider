@@ -1,0 +1,519 @@
+{
+  "info": {
+    "name": "Webhook Notification Provider",
+    "description": "Try the API of a locally running connector. See README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Connector",
+      "item": [
+        {
+          "name": "Get the functions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('serves the kind WEBHOOK', () => pm.expect(pm.response.json()[0].kinds).to.eql(['WEBHOOK']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{connectorUrl}}/v1"
+          },
+          "response": []
+        },
+        {
+          "name": "Get the health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('connector and database are ok', () => { const h = pm.response.json(); pm.expect(h.status).to.eql('ok'); pm.expect(h.parts.database.status).to.eql('ok'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{connectorUrl}}/v1/health"
+          },
+          "response": []
+        },
+        {
+          "name": "Get the attributes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('URL, information, content type and template group', () => pm.expect(pm.response.json().map(a => a.name)).to.eql(['data_webhookUrl', 'info_contentType', 'data_contentType', 'group_contentTemplate']));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{connectorUrl}}/v1/notificationProvider/WEBHOOK/attributes"
+          },
+          "response": []
+        },
+        {
+          "name": "Refuse a URL without http or https",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{connectorUrl}}/v1/notificationProvider/WEBHOOK/attributes/validate",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"uuid\": \"3b8a11b3-a59d-427c-9491-56c8ce27cee7\",\n    \"name\": \"data_webhookUrl\",\n    \"contentType\": \"string\",\n    \"version\": \"v2\",\n    \"content\": [\n      {\n        \"reference\": \"ftp://example.com\",\n        \"data\": \"ftp://example.com\"\n      }\n    ]\n  },\n  {\n    \"uuid\": \"b104d74d-8a54-4aa3-9e00-9c535f8bb80c\",\n    \"name\": \"data_contentType\",\n    \"contentType\": \"string\",\n    \"version\": \"v2\",\n    \"content\": [\n      {\n        \"reference\": \"raw_json\",\n        \"data\": \"RAW_JSON\"\n      }\n    ]\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Send raw JSON",
+      "item": [
+        {
+          "name": "Create an instance",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// New names for every run, because the name of an instance is unique.",
+                  "const run = Date.now();",
+                  "pm.environment.set('rawName', `postman-raw-${run}`);",
+                  "pm.environment.set('jsonName', `postman-json-${run}`);",
+                  "pm.environment.set('xmlName', `postman-xml-${run}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('rawInstance', pm.response.json().uuid);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{connectorUrl}}/v1/notificationProvider/notifications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{rawName}}\",\n  \"kind\": \"WEBHOOK\",\n  \"attributes\": [\n    {\n      \"uuid\": \"3b8a11b3-a59d-427c-9491-56c8ce27cee7\",\n      \"name\": \"data_webhookUrl\",\n      \"contentType\": \"string\",\n      \"version\": \"v2\",\n      \"content\": [\n        {\n          \"reference\": \"{{webhookUrl}}\",\n          \"data\": \"{{webhookUrl}}\"\n        }\n      ]\n    },\n    {\n      \"uuid\": \"b104d74d-8a54-4aa3-9e00-9c535f8bb80c\",\n      \"name\": \"data_contentType\",\n      \"contentType\": \"string\",\n      \"version\": \"v2\",\n      \"content\": [\n        {\n          \"reference\": \"raw_json\",\n          \"data\": \"RAW_JSON\"\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Send a notification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{connectorUrl}}/v1/notificationProvider/notifications/{{rawInstance}}/notify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipients\": [\n    {\n      \"name\": \"Alice Example\",\n      \"email\": \"alice@example.com\",\n      \"mappedAttributes\": []\n    }\n  ],\n  \"eventType\": \"certificate_status_changed\",\n  \"event\": \"certificate_status_changed\",\n  \"resource\": \"certificates\",\n  \"notificationData\": {\n    \"subjectDn\": \"CN=shop.example.com\",\n    \"serialNumber\": \"0a1b2c3d4e5f\",\n    \"oldStatus\": \"valid\",\n    \"newStatus\": \"revoked\"\n  },\n  \"objectData\": {\n    \"subject\": {\n      \"uuid\": \"0f1e2d3c-4b5a-4968-8776-655443322110\",\n      \"name\": \"shop.example.com\",\n      \"resource\": \"certificates\"\n    },\n    \"customAttributes\": {\n      \"department\": {\n        \"name\": \"department\",\n        \"label\": \"Department\",\n        \"contentType\": \"string\",\n        \"values\": [\n          \"Web \\\"Shop\\\"\"\n        ]\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The connector answers before the endpoint does. See the log of the receiver for the request, and the log of the connector for the result."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Send with a template",
+      "item": [
+        {
+          "name": "Get the template attribute for JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('one template attribute', () => pm.expect(pm.response.json().map(a => a.name)).to.eql(['data_contentTemplate_json']));",
+                  "pm.environment.set('jsonTemplateUuid', pm.response.json()[0].uuid);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{connectorUrl}}/v1/notificationProvider/callbacks/template/JSON/attributes"
+          },
+          "response": []
+        },
+        {
+          "name": "Create a JSON instance",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The connector expects the template encoded as Base64.",
+                  "const template = pm.environment.get('jsonTemplate');",
+                  "pm.environment.set('templateBase64', CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(template)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('jsonInstance', pm.response.json().uuid);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{connectorUrl}}/v1/notificationProvider/notifications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{jsonName}}\",\n  \"kind\": \"WEBHOOK\",\n  \"attributes\": [\n    {\n      \"uuid\": \"3b8a11b3-a59d-427c-9491-56c8ce27cee7\",\n      \"name\": \"data_webhookUrl\",\n      \"contentType\": \"string\",\n      \"version\": \"v2\",\n      \"content\": [\n        {\n          \"reference\": \"{{webhookUrl}}\",\n          \"data\": \"{{webhookUrl}}\"\n        }\n      ]\n    },\n    {\n      \"uuid\": \"b104d74d-8a54-4aa3-9e00-9c535f8bb80c\",\n      \"name\": \"data_contentType\",\n      \"contentType\": \"string\",\n      \"version\": \"v2\",\n      \"content\": [\n        {\n          \"reference\": \"json\",\n          \"data\": \"JSON\"\n        }\n      ]\n    },\n    {\n      \"uuid\": \"{{jsonTemplateUuid}}\",\n      \"name\": \"data_contentTemplate_json\",\n      \"contentType\": \"codeblock\",\n      \"version\": \"v2\",\n      \"content\": [\n        {\n          \"data\": {\n            \"language\": \"json\",\n            \"code\": \"{{templateBase64}}\"\n          }\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Send a JSON notification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{connectorUrl}}/v1/notificationProvider/notifications/{{jsonInstance}}/notify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipients\": [\n    {\n      \"name\": \"Alice Example\",\n      \"email\": \"alice@example.com\",\n      \"mappedAttributes\": []\n    }\n  ],\n  \"eventType\": \"certificate_status_changed\",\n  \"event\": \"certificate_status_changed\",\n  \"resource\": \"certificates\",\n  \"notificationData\": {\n    \"subjectDn\": \"CN=shop.example.com\",\n    \"serialNumber\": \"0a1b2c3d4e5f\",\n    \"oldStatus\": \"valid\",\n    \"newStatus\": \"revoked\"\n  },\n  \"objectData\": {\n    \"subject\": {\n      \"uuid\": \"0f1e2d3c-4b5a-4968-8776-655443322110\",\n      \"name\": \"shop.example.com\",\n      \"resource\": \"certificates\"\n    },\n    \"customAttributes\": {\n      \"department\": {\n        \"name\": \"department\",\n        \"label\": \"Department\",\n        \"contentType\": \"string\",\n        \"values\": [\n          \"Web \\\"Shop\\\"\"\n        ]\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The connector answers before the endpoint does. See the log of the receiver for the request, and the log of the connector for the result."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the template attribute for XML",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('one template attribute', () => pm.expect(pm.response.json().map(a => a.name)).to.eql(['data_contentTemplate_xml']));",
+                  "pm.environment.set('xmlTemplateUuid', pm.response.json()[0].uuid);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{connectorUrl}}/v1/notificationProvider/callbacks/template/XML/attributes"
+          },
+          "response": []
+        },
+        {
+          "name": "Create an XML instance",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The connector expects the template encoded as Base64.",
+                  "const template = pm.environment.get('xmlTemplate');",
+                  "pm.environment.set('templateBase64', CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse(template)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('xmlInstance', pm.response.json().uuid);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{connectorUrl}}/v1/notificationProvider/notifications",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{xmlName}}\",\n  \"kind\": \"WEBHOOK\",\n  \"attributes\": [\n    {\n      \"uuid\": \"3b8a11b3-a59d-427c-9491-56c8ce27cee7\",\n      \"name\": \"data_webhookUrl\",\n      \"contentType\": \"string\",\n      \"version\": \"v2\",\n      \"content\": [\n        {\n          \"reference\": \"{{webhookUrl}}\",\n          \"data\": \"{{webhookUrl}}\"\n        }\n      ]\n    },\n    {\n      \"uuid\": \"b104d74d-8a54-4aa3-9e00-9c535f8bb80c\",\n      \"name\": \"data_contentType\",\n      \"contentType\": \"string\",\n      \"version\": \"v2\",\n      \"content\": [\n        {\n          \"reference\": \"xml\",\n          \"data\": \"XML\"\n        }\n      ]\n    },\n    {\n      \"uuid\": \"{{xmlTemplateUuid}}\",\n      \"name\": \"data_contentTemplate_xml\",\n      \"contentType\": \"codeblock\",\n      \"version\": \"v2\",\n      \"content\": [\n        {\n          \"data\": {\n            \"language\": \"xml\",\n            \"code\": \"{{templateBase64}}\"\n          }\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Send an XML notification",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{connectorUrl}}/v1/notificationProvider/notifications/{{xmlInstance}}/notify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipients\": [\n    {\n      \"name\": \"Alice Example\",\n      \"email\": \"alice@example.com\",\n      \"mappedAttributes\": []\n    }\n  ],\n  \"eventType\": \"certificate_status_changed\",\n  \"event\": \"certificate_status_changed\",\n  \"resource\": \"certificates\",\n  \"notificationData\": {\n    \"subjectDn\": \"CN=shop.example.com\",\n    \"serialNumber\": \"0a1b2c3d4e5f\",\n    \"oldStatus\": \"valid\",\n    \"newStatus\": \"revoked\"\n  },\n  \"objectData\": {\n    \"subject\": {\n      \"uuid\": \"0f1e2d3c-4b5a-4968-8776-655443322110\",\n      \"name\": \"shop.example.com\",\n      \"resource\": \"certificates\"\n    },\n    \"customAttributes\": {\n      \"department\": {\n        \"name\": \"department\",\n        \"label\": \"Department\",\n        \"contentType\": \"string\",\n        \"values\": [\n          \"Web \\\"Shop\\\"\"\n        ]\n      }\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The connector answers before the endpoint does. See the log of the receiver for the request, and the log of the connector for the result."
+          },
+          "response": []
+        },
+        {
+          "name": "Refuse a template with a syntax error",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('templateBase64', CryptoJS.enc.Base64.stringify(CryptoJS.enc.Utf8.parse('${event')));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 422', () => pm.response.to.have.status(422));",
+                  "pm.test('names the position', () => pm.expect(pm.response.json()[0]).to.include('line 1'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{connectorUrl}}/v1/notificationProvider/notifications/{{jsonInstance}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{jsonName}}\",\n  \"kind\": \"WEBHOOK\",\n  \"attributes\": [\n    {\n      \"uuid\": \"3b8a11b3-a59d-427c-9491-56c8ce27cee7\",\n      \"name\": \"data_webhookUrl\",\n      \"contentType\": \"string\",\n      \"version\": \"v2\",\n      \"content\": [\n        {\n          \"reference\": \"{{webhookUrl}}\",\n          \"data\": \"{{webhookUrl}}\"\n        }\n      ]\n    },\n    {\n      \"uuid\": \"b104d74d-8a54-4aa3-9e00-9c535f8bb80c\",\n      \"name\": \"data_contentType\",\n      \"contentType\": \"string\",\n      \"version\": \"v2\",\n      \"content\": [\n        {\n          \"reference\": \"json\",\n          \"data\": \"JSON\"\n        }\n      ]\n    },\n    {\n      \"uuid\": \"{{jsonTemplateUuid}}\",\n      \"name\": \"data_contentTemplate_json\",\n      \"contentType\": \"codeblock\",\n      \"version\": \"v2\",\n      \"content\": [\n        {\n          \"data\": {\n            \"language\": \"json\",\n            \"code\": \"{{templateBase64}}\"\n          }\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Clean up",
+      "item": [
+        {
+          "name": "Delete the raw JSON instance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{connectorUrl}}/v1/notificationProvider/notifications/{{rawInstance}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete the JSON instance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{connectorUrl}}/v1/notificationProvider/notifications/{{jsonInstance}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete the XML instance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{connectorUrl}}/v1/notificationProvider/notifications/{{xmlInstance}}"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
