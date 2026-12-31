@@ -43,33 +43,39 @@ kubectl -n ilm create secret generic webhook-notification-provider-credentials \
 | | [Helm](helm.md) | [Kubernetes Operator](operator.md) |
 |---|---|---|
 | You write | A values file | A `Connector` resource |
-| Network access | You restrict it with a NetworkPolicy | The operator creates a NetworkPolicy |
+| Network access | You switch on a NetworkPolicy in the values | The operator creates a NetworkPolicy |
 | Requires | Helm 3.8 or later | Kubernetes Operator 1.1.0 or later |
 
-With both methods, you register the connector in the platform by hand.
+With both methods, you register the connector in the platform by hand. The Helm chart can also [register it for you](helm.md#with-the-chart).
 
 ### As part of the platform chart
 
 If you install the platform with its Helm chart, you can deploy the connector with it. It then uses the database of the platform:
 
 1. [Create the Secret](#2-create-the-secret) as above, with the user and the password of the platform database.
-2. [Restrict the network access](helm.md#2-restrict-network-access). Also admit the job that registers the connectors, with this second entry under `from`:
-
-   ```yaml
-   - podSelector:
-       matchLabels:
-         batch.kubernetes.io/job-name: <PLATFORM_RELEASE>-register-connectors-job
-   ```
-
-   Replace `<PLATFORM_RELEASE>` with the name of the Helm release of the platform.
-3. Add this to the values of the platform, and install or upgrade it:
+2. Add this to the values of the platform, with the name of your platform release:
 
    ```yaml
    webhookNotificationProvider:
      enabled: true
      existingSecret: webhook-notification-provider-credentials
+     networkPolicy:
+       enabled: true
+       ingress:
+         - podSelector:
+             matchLabels:
+               app.kubernetes.io/name: platform-core
+         - podSelector:
+             matchLabels:
+               batch.kubernetes.io/job-name: <PLATFORM_RELEASE>-register-connectors-job
+         - podSelector:
+             matchLabels:
+               app.kubernetes.io/component: test-connection
    ```
 
+   The policy [restricts the network access](helm.md#2-restrict-network-access) to ILM Core, to the job that registers the connectors, and to the pod that `helm test` starts. It needs version 2.22.0 or later of the platform chart. Older versions ignore `networkPolicy`.
+
+3. Install or upgrade the platform.
 4. In the platform, approve the connector `Webhook-Notification-Provider`. If it does not exist, [register it](helm.md#5-register-the-connector).
 
 ## Sizing

@@ -93,16 +93,29 @@ Continue with the [integration guide](../integration-guide.md).
 
 ## Network access
 
-The connector does not authenticate its callers. The operator creates a NetworkPolicy that admits all pods in the namespace of the connector, and the operator itself. If the platform runs in another namespace, also apply the [policy of the Helm guide](helm.md#2-restrict-network-access), with another `metadata.name`, because the operator uses `webhook-notification-provider`, and with this `from`:
+The connector does not authenticate its callers. The operator creates a NetworkPolicy that admits all pods in the namespace of the connector, and the operator itself. If the platform runs in another namespace, also apply this policy:
 
 ```yaml
-- from:
-    - namespaceSelector:
-        matchLabels:
-          kubernetes.io/metadata.name: <PLATFORM_NAMESPACE>
-      podSelector:
-        matchLabels:
-          app.kubernetes.io/name: platform-core
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: webhook-notification-provider-platform    # the operator uses webhook-notification-provider
+  namespace: ilm
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: webhook-notification-provider
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: <PLATFORM_NAMESPACE>
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: core    # platform-core if Helm installed the platform
+      ports:
+        - port: 8080
 ```
 
 If other workloads share the namespace, set `spec.networkPolicy.enabled` to `false` and apply your own policy first. It must admit ILM Core and the operator, whose pods have the label `app.kubernetes.io/name: ilm-operator`.
