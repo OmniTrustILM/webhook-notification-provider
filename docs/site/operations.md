@@ -56,7 +56,7 @@ Several replicas can share one database:
 - Helm: `replicaCount: 2`
 - Kubernetes Operator: `spec.replicas: 2`
 
-The chart does not support autoscaling.
+The chart creates no autoscaler.
 
 ## Back up the database
 
@@ -92,7 +92,7 @@ The connector updates its tables when it starts. Old and new pods can run at the
 This applies to the Helm chart only:
 
 - `replicaCount` now takes effect. Before, `global.replicaCount` always replaced it.
-- The `autoscaling` values are gone. They never created an autoscaler. Remove them: with `autoscaling.enabled: true`, the chart does not set the number of replicas, and `replicaCount` has no effect. Without it, the chart always sets the number, so also remove an autoscaler of your own.
+- The chart creates no autoscaler, so the `autoscaling` limits have no effect. If you run an autoscaler of your own, keep `autoscaling.enabled: true`: the chart then does not set the number of replicas, and `replicaCount` has no effect. Otherwise, remove the `autoscaling` block and set the number with `replicaCount`.
 
 ### Upgrade from a version before 1.1.0
 
